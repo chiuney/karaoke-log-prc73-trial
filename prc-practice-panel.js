@@ -135,7 +135,8 @@ export function mountPracticePanel({host,session,allowed,controlAllowed,onPositi
  }
  a.addEventListener("click",()=>{if(!active()||!last||a.disabled)return;stop();start=last.time;if(end!==null&&end<=start)end=null;onRangeEdit();manualStatus="";update();},{signal:ctrl.signal});
  b.addEventListener("click",()=>{if(!active()||!last||b.disabled)return;if(start===null||last.time<=start){manualStatus="練習したい部分の終わりまで進めてください。";update();return;}stop();end=last.time;onRangeEdit();manualStatus="";update();},{signal:ctrl.signal});
- function moveTo(target){if(!last||!canControl()||seek.disabled)return;try{const action=session.seek(Math.max(0,Math.min(last.duration,target)));manualStatus=action?.type==="disabled"?"繰り返しを解除しました。":"";}catch{manualStatus="再生位置を変更できませんでした。";}update();}
+ function canSeek(){return !!last&&canControl()&&!seek.disabled;}
+ function moveTo(target){if(!canSeek()||!Number.isFinite(target))return false;let success=false;try{const action=session.seek(Math.max(0,Math.min(last.duration,target)));manualStatus=action?.type==="disabled"?"繰り返しを解除しました。":"";success=true;}catch{manualStatus="再生位置を変更できませんでした。";}update();return success;}
  play.addEventListener("click",()=>{if(!play.disabled&&(typeof uiActions.playbackReady==="function"?uiActions.playbackReady():canControl())){try{uiActions.togglePlayback();manualStatus="";}catch{manualStatus="再生操作を実行できませんでした。";}update();}},{signal:ctrl.signal});
  seek.addEventListener("change",()=>moveTo(Number(seek.value)),{signal:ctrl.signal});
  back.addEventListener("click",()=>moveTo(last?.time-5),{signal:ctrl.signal});forward.addEventListener("click",()=>moveTo(last?.time+5),{signal:ctrl.signal});
@@ -164,5 +165,5 @@ export function mountPracticePanel({host,session,allowed,controlAllowed,onPositi
  }
  function destroy(){if(disposed)return;disposed=true;stop();listeners.clear();ctrl.abort();panel.remove();}
  update();
- return Object.freeze({feed,setSection,lyricsHost,destroy,getSaveableSection,getObservedSettings,applySavedSettings,subscribe(listener){if(typeof listener!=="function"||disposed)throw Error("INVALID_LISTENER");listeners.add(listener);return()=>listeners.delete(listener);},getSelection:()=>Object.freeze({start,end,lead:getLead()})});
+ return Object.freeze({feed,setSection,canSeek,seekPhrase:seconds=>canSeek()&&Number.isFinite(seconds)&&seconds>=0&&seconds<last.duration&&moveTo(seconds),lyricsHost,destroy,getSaveableSection,getObservedSettings,applySavedSettings,subscribe(listener){if(typeof listener!=="function"||disposed)throw Error("INVALID_LISTENER");listeners.add(listener);return()=>listeners.delete(listener);},getSelection:()=>Object.freeze({start,end,lead:getLead()})});
 }

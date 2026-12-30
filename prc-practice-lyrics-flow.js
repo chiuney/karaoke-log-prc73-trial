@@ -1,6 +1,6 @@
 import {diag} from "./prc-diagnostic.js?v=diag3";
 import {createLyricsClient} from "./prc-lyrics-client.js?v=prc-functionfix1";
-import {mountPracticeLyrics} from "./prc-practice-lyrics-view.js?v=prc-ui15fix1";
+import {mountPracticeLyrics} from "./prc-practice-lyrics-view.js?v=prc-ui16fix1";
 
 const name=v=>typeof v==="string"&&v.length<=300&&v.trim()&&!/[\x00-\x1f\x7f]/.test(v);
 const normalize=s=>s.normalize("NFKC").trim().toLowerCase();
@@ -24,11 +24,11 @@ export function rankLyricsCandidates(items,trackName,artistName,duration){
 
 // Only an eligible, selected video can start this flow. Rights policy is
 // fail-closed; even a search is forbidden until application access is explicitly authorized.
-export function mountPracticeLyricsFlow({host,trackName,artistName,allowed,rightsApproved=()=>false,provider,automatic=false,onSection,onReference=()=>{}}={}){
+export function mountPracticeLyricsFlow({host,trackName,artistName,allowed,rightsApproved=()=>false,provider,automatic=false,onSection,onSeekPhrase=null,canSeekPhrase=()=>false,onReference=()=>{}}={}){
  if(!host?.ownerDocument||typeof allowed!=="function"||typeof rightsApproved!=="function"||typeof onSection!=="function")throw Error("INVALID_LYRICS_FLOW");
  const doc=host.ownerDocument,section=doc.createElement("section"),heading=doc.createElement("h3"),status=doc.createElement("p"),choices=doc.createElement("div"),display=doc.createElement("div");
- heading.textContent="歌詞";status.className="prc-simple-status";status.setAttribute("role","status");choices.className="prc-lyrics-choices";
- const settings=doc.createElement("details"),summary=doc.createElement("summary");settings.className="prc-v15-lyrics-settings";summary.textContent="歌詞の設定";const displayControls=doc.createElement("div");settings.append(summary,choices,displayControls);settings.hidden=true;
+ section.className="prc-v16-lyrics-flow";heading.textContent="歌詞";status.className="prc-simple-status";status.setAttribute("role","status");choices.className="prc-lyrics-choices";
+ const settings=doc.createElement("details"),summary=doc.createElement("summary");settings.className="prc-v15-lyrics-settings";summary.textContent="⚙";summary.setAttribute("aria-label","歌詞の設定");summary.title="歌詞の設定";const displayControls=doc.createElement("div");settings.append(summary,choices,displayControls);settings.hidden=true;
  section.append(heading,display,status,settings);host.append(section);
  let disposed=false,started=false,controller=null,view=null,record=null,confirmed=false,last=null,client=provider,preferredId=null,choiceMetadata=[],renderedDuration=null,choosing=false,offsetMs=0,trialSync=false;
  const active=()=>{try{return !disposed&&allowed()===true;}catch{return false;}};
@@ -42,10 +42,10 @@ export function mountPracticeLyricsFlow({host,trackName,artistName,allowed,right
   const rows=canSync(value)||(trialSync||autoTrial(value)||near(value,last.duration))&&hasUsableRows(value)?value.rows:null;
   const exact=canSync(value);
   diag('lyrics_alignment',{duration:value.duration,delta:value.duration-last.duration,hasRows:!!value.rows?.length,code:value.syncIssue,rowsFit:fits(value),synced:!!rows,offsetMs});
-  if(!choosing)status.textContent=rows?(exact?(confirmed?"":"同期は目安です。"):"仮同期：動画と歌詞の収録時間が異なります。"):(value.rows?.length?"収録時間が異なります。仮同期を試すか、歌詞のみ表示できます。":"同期データがないため、歌詞のみ表示します。");
+  if(!choosing)status.textContent=rows?(exact?(confirmed?"":"同期は目安"):"仮同期（収録時間差あり）"):(value.rows?.length?"歌詞のみ（仮同期は設定から）":"歌詞のみ（同期データなし）");
   const preview=value.plain??value.rows?.map(r=>r.lines.join("\n")).join("\n")??null;
   view=mountPracticeLyrics({host:display,rows,plain:preview,duration:last.duration,offsetMs,
-   controlsHost:displayControls,allowed:permitted,onSection:interval=>{if(!confirmed||!canSync(value)||!permitted()||onSection(interval)===false)throw Error("LYRIC_SECTION_REJECTED");}});
+   controlsHost:displayControls,allowed:permitted,canSeekPhrase:()=>permitted()&&canSeekPhrase(),onSeekPhrase:typeof onSeekPhrase==="function"?onSeekPhrase:null,onSection:interval=>{if(!confirmed||!canSync(value)||!permitted()||onSection(interval)===false)throw Error("LYRIC_SECTION_REJECTED");}});
   heading.hidden=true;renderedDuration=last.duration;view.setPosition(last.time);
  }
  function fits(value){return !!(last&&value?.rows?.length&&value.rows.every(r=>r.timeMs+offsetMs>=0&&r.timeMs+offsetMs<=last.duration*1000));}

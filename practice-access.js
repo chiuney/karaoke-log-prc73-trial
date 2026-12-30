@@ -1,6 +1,6 @@
 import {diag,mountDiagnostics} from "./prc-diagnostic.js?v=diag3";
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
-import {connectPracticeVideo,installPracticeVideoStyles} from './practice-video-integration.js?v=prc-ui15fix1';
+import {connectPracticeVideo,installPracticeVideoStyles} from './practice-video-integration.js?v=prc-ui16fix1';
 import {getPracticeVideoEndpoint} from './prc-video-client.js';
 const isolated=location.pathname.endsWith('/practice-isolated.html');
 const publishableKey=isolated?'sb_publishable_6RS2uJrk9yi5CL-dT1Ddgw_TxKoONtt':'sb_publishable_3TXJr2jilfQ_5-Sj-p3TDQ_zHUXozSu';

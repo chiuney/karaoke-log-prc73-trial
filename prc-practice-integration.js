@@ -1,10 +1,10 @@
 import {diag} from "./prc-diagnostic.js?v=diag3";
 import {createPracticeBridgeFrame,createPracticeBridge} from "./prc-practice-bridge.js?v=prc-functionfix1";
 import {createYoutubePracticeSession} from "./prc-youtube-session.js?v=prc-resumefix1";
-import {mountPracticePanel} from "./prc-practice-panel.js?v=prc-ui15fix1";
+import {mountPracticePanel} from "./prc-practice-panel.js?v=prc-ui16fix1";
 import {mountPracticeStorage} from "./prc-practice-storage-view.js";
 import {createPracticeControlPolicy} from "./prc-practice-control-policy.js";
-import {mountPracticeLyricsFlow} from "./prc-practice-lyrics-flow.js?v=prc-ui15fix1";
+import {mountPracticeLyricsFlow} from "./prc-practice-lyrics-flow.js?v=prc-ui16fix1";
 
 // Isolated candidate or server-confirmed production owner trial.
 // Lyrics access is limited by the caller’s owner-trial policy; no claim of third-party rights. Transport is a direct user action.
@@ -28,7 +28,7 @@ export function mountRegisteredPractice({card,preview,videoId,trackName,artistNa
  }
  function close(restore=false,reason=null){
   if(disposed)return;disposed=true;signal.removeEventListener("abort",abort);
-  trial?.stop();bridge?.destroy();session?.destroy();savedView?.destroy();storage?.destroy();lyrics?.destroy();panel?.destroy();host.remove();frame.remove();
+  trial?.stop();bridge?.destroy();session?.destroy();savedView?.destroy();storage?.destroy();lyrics?.destroy();panel?.destroy();fallback.remove();host.remove();frame.remove();
   if(restore&&!signal.aborted&&card.isConnected&&allowed()===true)restoreNative(reason,connectionStage);
  }
  function abort(){close(false);}
@@ -48,9 +48,12 @@ export function mountRegisteredPractice({card,preview,videoId,trackName,artistNa
   session=createYoutubePracticeSession({player:bridge.player,videoId,allowed:active,visible:()=>!doc.hidden,contentControlAllowed:control,sampledBridge:!!trial});
   card.append(host);connectionStatus("FRAME_LOADING");
   panel=mountPracticePanel({host,session,allowed:active,controlAllowed:control,onRangeEdit:()=>lyrics?.clearSelection(),uiActions:trial?{playbackReady:()=>bridge.canTransport(),togglePlayback:()=>{try{bridge.transport();session.noteResume();diag('transport',{result:'allowed'});}catch(e){diag('transport',{result:'error'});throw e;}}}:{togglePlayback:()=>session.togglePlayback()}});
-  lyrics=mountPracticeLyricsFlow({automatic:true,host:panel.lyricsHost,trackName,artistName,allowed:active,rightsApproved,provider:lyricsProvider,onSection:interval=>panel.setSection(interval,{fromLyrics:true}),onReference:id=>{selectedLyricId=id;}});
+  lyrics=mountPracticeLyricsFlow({automatic:true,host:panel.lyricsHost,trackName,artistName,allowed:active,rightsApproved,provider:lyricsProvider,onSection:interval=>panel.setSection(interval,{fromLyrics:true}),canSeekPhrase:()=>panel.canSeek(),onSeekPhrase:({timeMs})=>panel.seekPhrase(timeMs/1000),onReference:id=>{selectedLyricId=id;}});
   // v1.5 does not expose saved practice settings or ranges. Existing stored data is retained.
-  fallback.addEventListener("click",()=>close(true));host.append(connectionNote,fallback);
+  const recoveryMenu=card.querySelector(".prc-v15-menu");
+  fallback.addEventListener("click",()=>{if(recoveryMenu)recoveryMenu.open=false;close(true);});
+  if(recoveryMenu)recoveryMenu.append(fallback);else{const recovery=doc.createElement("details"),label=doc.createElement("summary");label.textContent="プレーヤーの復旧";recovery.append(label,fallback);host.append(recovery);}
+  host.append(connectionNote);
   signal.addEventListener("abort",abort,{once:true});
   preview.replaceChildren(frame);
   return ()=>close(false);
