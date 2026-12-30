@@ -1,5 +1,5 @@
 import {createPracticeVideoClient,getPracticeVideoEndpoint} from "./prc-video-client.js";
-import {mountVideoPicker} from "./prc-video-picker.js?v=prc-ui18";
+import {mountVideoPicker} from "./prc-video-picker.js?v=prc-ui19";
 import {preparePracticePitch,mountPracticePitch} from "./prc-practice-pitch.js?v=prc-pitch-v1";
 
 export function installPracticeVideoStyles(doc=document){
@@ -453,14 +453,17 @@ export function installPracticeVideoStyles(doc=document){
  .prc-v15-menu .prc-video-menu-items>button,.prc-v15-menu .prc-video-menu-items>a{width:100%;min-height:44px;text-align:left;background:none;border:0;border-radius:6px;padding:10px;color:var(--ink);font:inherit;font-size:14px;text-decoration:none;display:flex;align-items:center}
  .prc-v15-menu .prc-video-menu-items>*+*{border-top:1px solid var(--line)}
  .prc-v15-menu .prc-video-menu-items>button:hover,.prc-v15-menu .prc-video-menu-items>a:hover{background:var(--surface-subtle)}
- /* v1.8: compact, non-reflowing settings and shared control styling. */
+ /* Compact settings and shared control styling. */
  .prc-v16-lyrics-flow{isolation:isolate;z-index:2;overflow:visible}
- .prc-v16-lyrics-flow .prc-v15-lyrics-settings{margin:0}
- .prc-v16-lyrics-flow:not(:has(.prc-v15-lyric-nav:not([hidden]))) .prc-v15-lyrics-settings{position:relative}
- .prc-v16-lyrics-flow .prc-settings-body{position:absolute;z-index:30;right:0;top:44px;width:min(100%,292px);max-height:min(52vh,320px);overflow:auto;overscroll-behavior:contain;background:var(--card);border:1px solid var(--line);border-radius:var(--radius-card);box-shadow:0 8px 24px var(--shadow-color);padding:4px 8px;margin:0;text-align:left}
- .prc-v16-lyrics-flow .prc-v15-lyrics-settings:not([open]) .prc-settings-body{display:none}
- .prc-v16-lyrics-flow .prc-v15-lyrics-settings[open] summary{background:var(--surface-accent);border-radius:var(--radius-control)}
- .prc-session-lyrics .prc-settings-body .prc-lyrics-choices{margin:0}
+ .prc-lyrics-settings-trigger{display:grid;place-items:center;width:44px;height:44px;margin-left:auto;border:0;background:transparent;color:var(--accent);border-radius:var(--radius-control);padding:0;cursor:pointer}
+ .prc-lyrics-settings-trigger svg{width:22px;height:22px}
+ .prc-v16-lyrics-flow:has(.prc-v15-lyric-nav:not([hidden])) .prc-lyrics-settings-trigger{position:absolute;top:0;right:0}
+ .prc-lyrics-settings-trigger[aria-expanded=true]{background:var(--surface-accent)}
+ .prc-lyrics-settings-slot:empty,.prc-lyrics-settings-slot:has(>.prc-settings-body[hidden]){display:none}
+ .prc-settings-body{position:static;width:100%;box-sizing:border-box;background:var(--surface-subtle);border:0;border-radius:var(--radius-control);box-shadow:none;padding:2px 8px;margin:4px 0 6px;text-align:left}
+ .prc-settings-header{display:flex;align-items:center;justify-content:space-between;padding-left:8px;color:var(--ink);font-size:var(--font-body)}
+ .prc-settings-header button{display:grid;place-items:center;min-width:44px;min-height:44px;border:0;background:transparent;color:var(--accent);font:inherit;font-size:24px;cursor:pointer}
+ .prc-settings-body .prc-lyrics-choices{margin:0;padding:0;background:transparent;gap:0}
  .prc-settings-body .prc-lyrics-choices>button,.prc-settings-body .prc-v15-display-controls>button{min-height:44px;padding:6px 8px;font-size:var(--font-body);font-weight:400}
  .prc-settings-body .prc-lyrics-choices>button:first-child{border-top:0}
  .prc-settings-body .prc-v15-display-controls{margin:0}
@@ -583,7 +586,7 @@ export function connectPracticeVideo({client,projectOrigin,host,recordId,allowed
   if(mounting||disposePractice)return;
   mounting=true;clearTimeout(nativeTimeout);clearDiagnostic();let setupStage="MODULE_LOAD";
   try{
-  const {mountRegisteredPractice}=await import("./prc-practice-integration.js?v=prc-ui18");
+  const {mountRegisteredPractice}=await import("./prc-practice-integration.js?v=prc-ui19");
   if(!active()||selected!==id||disposePractice)return;
   disposePitch?.();disposePitch=null;
   let storage;

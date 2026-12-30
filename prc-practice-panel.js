@@ -35,8 +35,8 @@ export function mountPracticePanel({host,session,allowed,controlAllowed,onPositi
  }
  play.setAttribute("aria-label","再生");play.replaceChildren(icon(doc,"play"));transport.append(back,play,forward);
  const adjust=create(doc,"details",undefined,"prc-v15-adjust"),summary=create(doc,"summary","範囲を調整");adjust.append(summary);const adjustmentButtons=[];for(const [boundary,label] of [["start","開始位置"],["end","終了位置"]]){const row=create(doc,"div",undefined,"prc-v15-adjust-row");row.append(create(doc,"span",label));for(const delta of [-1,1]){const btn=button(doc,delta<0?"−1秒":"+1秒");btn.setAttribute("aria-label",label+" "+btn.textContent);btn.addEventListener("click",()=>{if(!btn.disabled)adjustRange(boundary,delta);},{signal:ctrl.signal});adjustmentButtons.push({btn,boundary,delta});row.append(btn);}adjust.append(row);}
- const lyricsHost=create(doc,"div",undefined,"prc-session-lyrics"),controls=create(doc,"div",undefined,"prc-v15-controls"),toolbar=create(doc,"div",undefined,"prc-v15-toolbar"),repeatHeader=create(doc,"div",undefined,"prc-v15-repeat-heading"),repeatBox=create(doc,"div",undefined,"prc-v15-repeat-box");
- toolbar.append(options,transport);repeatHeader.append(heading,clear);repeatBox.append(rangeStatus,repeat);controls.append(seekWrap,timeText,toolbar,repeatHeader,range,repeatBox,hint,adjust,status);panel.append(lyricsHost,controls);host.append(panel);
+ const lyricsHost=create(doc,"div",undefined,"prc-session-lyrics"),controls=create(doc,"div",undefined,"prc-v15-controls"),lyricsSettingsHost=create(doc,"div",undefined,"prc-lyrics-settings-slot"),toolbar=create(doc,"div",undefined,"prc-v15-toolbar"),repeatHeader=create(doc,"div",undefined,"prc-v15-repeat-heading"),repeatBox=create(doc,"div",undefined,"prc-v15-repeat-box");
+ toolbar.append(options,transport);repeatHeader.append(heading,clear);repeatBox.append(rangeStatus,repeat);controls.append(seekWrap,timeText,toolbar,lyricsSettingsHost,repeatHeader,range,repeatBox,hint,adjust,status);panel.append(lyricsHost,controls);host.append(panel);
  let disposed=false,last=null,start=null,end=null,pending=null,ratesKey=null,manualStatus="",selectionKey="",requestedRate=null,rateSentAt=null,displayPlaying=null;
  const listeners=new Set();
  const active=()=>{try{return !disposed&&allowed()===true;}catch{return false;}};
@@ -176,5 +176,5 @@ export function mountPracticePanel({host,session,allowed,controlAllowed,onPositi
  }
  function destroy(){if(disposed)return;disposed=true;stop();listeners.clear();ctrl.abort();panel.remove();}
  update();
- return Object.freeze({feed,setSection,canSeek,seekPhrase:seconds=>canSeek()&&Number.isFinite(seconds)&&seconds>=0&&seconds<last.duration&&moveTo(seconds),lyricsHost,destroy,getSaveableSection,getObservedSettings,applySavedSettings,subscribe(listener){if(typeof listener!=="function"||disposed)throw Error("INVALID_LISTENER");listeners.add(listener);return()=>listeners.delete(listener);},getSelection:()=>Object.freeze({start,end,lead:getLead()})});
+ return Object.freeze({feed,setSection,canSeek,seekPhrase:seconds=>canSeek()&&Number.isFinite(seconds)&&seconds>=0&&seconds<last.duration&&moveTo(seconds),lyricsHost,lyricsSettingsHost,destroy,getSaveableSection,getObservedSettings,applySavedSettings,subscribe(listener){if(typeof listener!=="function"||disposed)throw Error("INVALID_LISTENER");listeners.add(listener);return()=>listeners.delete(listener);},getSelection:()=>Object.freeze({start,end,lead:getLead()})});
 }
