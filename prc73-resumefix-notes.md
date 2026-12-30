@@ -1,0 +1,4 @@
+# Trial resume fix
+Base: 0913de290abf08dc94e87989e7fe3dc1edc3c3. Trial only.
+The iPhone diagnostic confirmed automatic repeat twice but explicit resume after setting the range while paused disarmed it (suspension-invalid). Keep repeat intent for an explicit successful play command from an in-range paused snapshot for at most 8s. No automatic commands while the control gate is closed; fresh in-range playing observation and requalified gate needed. Wrong identity/duration, unavailable/stale state, outside seek, visibility/auth loss, or timeout still disarm. No changes to lyrics acquisition, storage, fixed per-song offsets, UI layout or CSP. Existing 0.5s offset may be used for early lyrics.
+31 targeted local tests passed (26 previous plus 5 new). iPhone resume/repeat still requires verification.

@@ -1,4 +1,4 @@
-import {availablePracticeRates,createRepeatController} from "./prc-practice-core.js?v=prc-functionfix1";
+import {availablePracticeRates,createRepeatController} from "./prc-practice-core.js?v=prc-resumefix1";
 
 const videoIdPattern=/^[A-Za-z0-9_-]{11}$/;
 function actualVideoId(player){
@@ -66,6 +66,10 @@ export function createYoutubePracticeSession({player,videoId,allowed,visible,con
   if(typeof player[op]!=="function")throw Error("PLAYER_UNAVAILABLE");
   player[op]();
  }
+ function noteResume(){
+  if(!sampledBridge)return false;
+  return control.prepareResume(snapshot(),now());
+ }
  function rates(){
   return snapshot()?availablePracticeRates(player.getAvailablePlaybackRates()):[];
  }
@@ -75,7 +79,7 @@ export function createYoutubePracticeSession({player,videoId,allowed,visible,con
   try{player.setPlaybackRate(rate);}catch(e){failed=true;control.disable();throw e;}
   // Do not claim rate was accepted; read the actual rate on subsequent ticks.
  }
- return Object.freeze({configure,toggle,tick,seek,rates,setRate,togglePlayback,
+ return Object.freeze({configure,toggle,tick,seek,rates,setRate,togglePlayback,noteResume,
   getState:control.getState,
   onPlayerError(){failed=true;control.disable();},
   destroy(){disposed=true;control.disable();}

@@ -1,6 +1,6 @@
 import {diag} from "./prc-diagnostic.js?v=diag3";
 import {createPracticeBridgeFrame,createPracticeBridge} from "./prc-practice-bridge.js?v=prc-functionfix1";
-import {createYoutubePracticeSession} from "./prc-youtube-session.js?v=prc-functionfix1";
+import {createYoutubePracticeSession} from "./prc-youtube-session.js?v=prc-resumefix1";
 import {mountPracticePanel} from "./prc-practice-panel.js?v=prc-functionfix1";
 import {mountPracticeStorage} from "./prc-practice-storage-view.js";
 import {createPracticeControlPolicy} from "./prc-practice-control-policy.js";
@@ -47,7 +47,7 @@ export function mountRegisteredPractice({card,preview,videoId,trackName,artistNa
   bridge=createPracticeBridge({frame,videoId,allowed:active,commandAllowed:control,transportAllowed:()=>active()&&ownerTrial===true&&!doc.hidden,onPlaybackBlocked:()=>{diag('transport',{result:'blocked'});blocked=true;connectionStatus(connectionStage);},onReady:update,onSnapshot:update,onStale:update,onStatus:connectionStatus,onError:reason=>close(true,reason),onCommand:(op,value)=>trial?.command(op,value)});
   session=createYoutubePracticeSession({player:bridge.player,videoId,allowed:active,visible:()=>!doc.hidden,contentControlAllowed:control,sampledBridge:!!trial});
   card.append(host);connectionStatus("FRAME_LOADING");
-  panel=mountPracticePanel({host,session,allowed:active,controlAllowed:control,onRangeEdit:()=>lyrics?.clearSelection(),uiActions:trial?{playbackReady:()=>bridge.canTransport(),togglePlayback:()=>{try{bridge.transport();diag('transport',{result:'allowed'});}catch(e){diag('transport',{result:'error'});throw e;}}}:{togglePlayback:()=>session.togglePlayback()}});
+  panel=mountPracticePanel({host,session,allowed:active,controlAllowed:control,onRangeEdit:()=>lyrics?.clearSelection(),uiActions:trial?{playbackReady:()=>bridge.canTransport(),togglePlayback:()=>{try{bridge.transport();session.noteResume();diag('transport',{result:'allowed'});}catch(e){diag('transport',{result:'error'});throw e;}}}:{togglePlayback:()=>session.togglePlayback()}});
   lyrics=mountPracticeLyricsFlow({automatic:true,host:panel.lyricsHost,trackName,artistName,allowed:active,rightsApproved,provider:lyricsProvider,onSection:interval=>panel.setSection(interval,{fromLyrics:true}),onReference:id=>{selectedLyricId=id;}});
   // v1.5 does not expose saved practice settings or ranges. Existing stored data is retained.
   fallback.addEventListener("click",()=>close(true));host.append(connectionNote,fallback);

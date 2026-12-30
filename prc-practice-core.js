@@ -19,20 +19,30 @@ export function availablePracticeRates(rates){
 // defensive observation bounds, not claims about actual audible timing.
 export function createRepeatController({maxGapMs=250,crossingSlackSeconds=0.10,recoveryTimeoutMs=2000,returnToleranceSeconds=0.35,sampledCrossing=false,suspensionTimeoutMs=8000}={}){
  if(![maxGapMs,crossingSlackSeconds,recoveryTimeoutMs,returnToleranceSeconds,suspensionTimeoutMs].every(n=>isTime(n)&&n>0))throw Error("INVALID_LIMITS");
- let spec=null,enabled=false,prev=null,pending=null,suspendedAt=null;
- const disable=reason=>{enabled=false;prev=pending=null;suspendedAt=null;return {type:"disabled",reason};};
+ let spec=null,enabled=false,prev=null,pending=null,suspendedAt=null,resumeWait=false;
+ const disable=reason=>{enabled=false;prev=pending=null;suspendedAt=null;resumeWait=false;return {type:"disabled",reason};};
  const getState=()=>Object.freeze({enabled,pending:pending!==null,interval:spec});
  const inside=t=>t>=spec.loopStart&&t<spec.end;
- function configure(config){spec=makePracticeInterval(config);enabled=false;prev=pending=null;suspendedAt=null;return spec;}
+ function configure(config){spec=makePracticeInterval(config);enabled=false;prev=pending=null;suspendedAt=null;resumeWait=false;return spec;}
  function enable(){
   if(!spec)throw Error("NO_INTERVAL");
-  enabled=true;prev=pending=null;suspendedAt=null;return getState();
+  enabled=true;prev=pending=null;suspendedAt=null;resumeWait=false;return getState();
  }
  function manualSeek(target){
   if(!enabled)return noop();
   if(!isTime(target)||!inside(target))return disable("outside-seek");
   // Explicit user seeks break continuity; only a later natural crossing loops.
-  prev=pending=null;suspendedAt=null;return noop();
+  prev=pending=null;suspendedAt=null;resumeWait=false;return noop();
+ }
+ // A successful explicit play command from an in-range paused snapshot
+ // may temporarily remove the control gate before a fresh clock qualifies.
+ // Preserve intent only, never permission to send a command.
+ function prepareResume(s,now){
+  if(!enabled||pending!==null||suspendedAt!==null||!isTime(now)||!s||
+     s.videoId!==spec.videoId||s.allowed!==true||s.hidden===true||s.error===true||
+     s.state!==2||s.duration!==spec.duration||!isTime(s.time)||!inside(s.time)||
+     !PLAYBACK_RATES.includes(s.rate))return false;
+  suspendedAt=now;resumeWait=true;prev=null;return true;
  }
  function observe(s,now){
   if(!enabled)return noop();
@@ -45,9 +55,10 @@ export function createRepeatController({maxGapMs=250,crossingSlackSeconds=0.10,r
     suspendedAt=now;prev=null;
    }
    if(now<suspendedAt||now-suspendedAt>suspensionTimeoutMs)return disable("suspension-timeout");
-   if(s.duration!==spec.duration||!inside(s.time)||![1,3].includes(s.state))return disable("suspension-invalid");
+   if(s.duration!==spec.duration||!inside(s.time)||(![1,3].includes(s.state)&&!(resumeWait&&s.state===2)))return disable("suspension-invalid");
+   if(s.state===1)resumeWait=false;
    if(s.suspend===true||s.state!==1)return {type:"suspended"};
-   suspendedAt=null;prev={time:s.time,now,rate:s.rate};return noop();
+   suspendedAt=null;resumeWait=false;prev={time:s.time,now,rate:s.rate};return noop();
   }
   if(pending!==null){
    if(now<pending.at||now-pending.at>recoveryTimeoutMs)return disable("return-timeout");
@@ -77,7 +88,7 @@ export function createRepeatController({maxGapMs=250,crossingSlackSeconds=0.10,r
   }
   return disable("outside-or-discontinuous");
  }
- return Object.freeze({configure,enable,disable:()=>disable("manual"),manualSeek,observe,getState});
+ return Object.freeze({configure,enable,disable:()=>disable("manual"),manualSeek,prepareResume,observe,getState});
 }
 
 // Simple LRC line timestamps; no audio/lyrics acquisition or invented timing.
