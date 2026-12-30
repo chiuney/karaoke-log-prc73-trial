@@ -4,7 +4,7 @@ import {createYoutubePracticeSession} from "./prc-youtube-session.js?v=prc-repai
 import {mountPracticePanel} from "./prc-practice-panel.js?v=prc-oneplay-v5";
 import {mountPracticeStorage} from "./prc-practice-storage-view.js";
 import {createPracticeControlPolicy} from "./prc-practice-control-policy.js";
-import {mountPracticeLyricsFlow} from "./prc-practice-lyrics-flow.js?v=prc-diag2";
+import {mountPracticeLyricsFlow} from "./prc-practice-lyrics-flow.js?v=prc-autolyrics1";
 
 // Isolated candidate or server-confirmed production owner trial.
 // Lyrics access is limited by the caller’s owner-trial policy; no claim of third-party rights. Transport is a direct user action.
