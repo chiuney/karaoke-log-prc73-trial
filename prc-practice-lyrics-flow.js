@@ -1,6 +1,7 @@
+import {icon} from "./prc-ui-icons.js";
 import {diag} from "./prc-diagnostic.js?v=diag3";
 import {createLyricsClient} from "./prc-lyrics-client.js?v=prc-functionfix1";
-import {mountPracticeLyrics} from "./prc-practice-lyrics-view.js?v=prc-ui16fix1";
+import {mountPracticeLyrics} from "./prc-practice-lyrics-view.js?v=prc-ui17";
 
 const name=v=>typeof v==="string"&&v.length<=300&&v.trim()&&!/[\x00-\x1f\x7f]/.test(v);
 const normalize=s=>s.normalize("NFKC").trim().toLowerCase();
@@ -28,7 +29,7 @@ export function mountPracticeLyricsFlow({host,trackName,artistName,allowed,right
  if(!host?.ownerDocument||typeof allowed!=="function"||typeof rightsApproved!=="function"||typeof onSection!=="function")throw Error("INVALID_LYRICS_FLOW");
  const doc=host.ownerDocument,section=doc.createElement("section"),heading=doc.createElement("h3"),status=doc.createElement("p"),choices=doc.createElement("div"),display=doc.createElement("div");
  section.className="prc-v16-lyrics-flow";heading.textContent="歌詞";status.className="prc-simple-status";status.setAttribute("role","status");choices.className="prc-lyrics-choices";
- const settings=doc.createElement("details"),summary=doc.createElement("summary");settings.className="prc-v15-lyrics-settings";summary.textContent="⚙";summary.setAttribute("aria-label","歌詞の設定");summary.title="歌詞の設定";const displayControls=doc.createElement("div");settings.append(summary,choices,displayControls);settings.hidden=true;
+ const settings=doc.createElement("details"),summary=doc.createElement("summary");settings.className="prc-v15-lyrics-settings";summary.append(icon(doc,"gear"));summary.setAttribute("aria-label","歌詞の設定");summary.title="歌詞の設定";const displayControls=doc.createElement("div");const settingsBody=doc.createElement("div");settingsBody.className="prc-settings-body";settingsBody.append(choices,displayControls);settings.append(summary,settingsBody);settings.hidden=true;
  section.append(heading,display,status,settings);host.append(section);
  let disposed=false,started=false,controller=null,view=null,record=null,confirmed=false,last=null,client=provider,preferredId=null,choiceMetadata=[],renderedDuration=null,choosing=false,offsetMs=0,trialSync=false;
  const active=()=>{try{return !disposed&&allowed()===true;}catch{return false;}};
@@ -42,7 +43,7 @@ export function mountPracticeLyricsFlow({host,trackName,artistName,allowed,right
   const rows=canSync(value)||(trialSync||autoTrial(value)||near(value,last.duration))&&hasUsableRows(value)?value.rows:null;
   const exact=canSync(value);
   diag('lyrics_alignment',{duration:value.duration,delta:value.duration-last.duration,hasRows:!!value.rows?.length,code:value.syncIssue,rowsFit:fits(value),synced:!!rows,offsetMs});
-  if(!choosing)status.textContent=rows?(exact?(confirmed?"":"同期は目安"):"仮同期（収録時間差あり）"):(value.rows?.length?"歌詞のみ（仮同期は設定から）":"歌詞のみ（同期データなし）");
+  if(!choosing)status.textContent=rows?(exact?(confirmed?"":"同期は目安"):"仮同期"):(value.rows?.length?"歌詞のみ":"歌詞のみ");
   const preview=value.plain??value.rows?.map(r=>r.lines.join("\n")).join("\n")??null;
   view=mountPracticeLyrics({host:display,rows,plain:preview,duration:last.duration,offsetMs,
    controlsHost:displayControls,allowed:permitted,canSeekPhrase:()=>permitted()&&canSeekPhrase(),onSeekPhrase:typeof onSeekPhrase==="function"?onSeekPhrase:null,onSection:interval=>{if(!confirmed||!canSync(value)||!permitted()||onSection(interval)===false)throw Error("LYRIC_SECTION_REJECTED");}});
@@ -63,12 +64,17 @@ export function mountPracticeLyricsFlow({host,trackName,artistName,allowed,right
    button(trialSync?"歌詞のみ表示":"仮同期を試す",()=>{if(!permitted())return;trialSync=!trialSync;confirmed=false;renderRecord();renderActions();});
   }
   if(record&&(near(record,last.duration)||trialSync||autoTrial(record))&&hasUsableRows(record)){
-   const offset=doc.createElement("p");offset.className="prc-v15-offset";offset.textContent="同期調整 "+(offsetMs>=0?"+":"")+(offsetMs/1000).toFixed(1)+"秒";choices.append(offset);
-   for(const delta of [-500,500])button(delta<0?"歌詞を0.5秒早める":"歌詞を0.5秒遅らせる",()=>{
-    if(!permitted())return;const old=offsetMs;offsetMs=Math.max(-30000,Math.min(30000,offsetMs+delta));
-    if(!hasUsableRows(record)){offsetMs=old;return;}confirmed=false;renderRecord();renderActions();
-   });
-   if(offsetMs!==0)button("同期調整をリセット",()=>{if(!permitted())return;offsetMs=0;confirmed=false;renderRecord();renderActions();});
+   const stepper=doc.createElement("div");stepper.className="prc-offset-stepper";
+   const label=doc.createElement("span");label.className="prc-offset-title";label.textContent="表示タイミング";choices.append(label,stepper);
+   for(const delta of [-500,500]){
+    const b=doc.createElement("button");b.type="button";b.className="prc-offset-control";b.setAttribute("aria-label",delta<0?"歌詞を0.5秒早める":"歌詞を0.5秒遅らせる");
+    const sign=doc.createElement("strong"),caption=doc.createElement("small");sign.textContent=delta<0?"−":"+";caption.textContent=delta<0?"早める":"遅らせる";b.append(sign,caption);
+    b.addEventListener("click",()=>{if(!permitted())return;const old=offsetMs;offsetMs=Math.max(-30000,Math.min(30000,offsetMs+delta));if(!hasUsableRows(record)){offsetMs=old;return;}confirmed=false;renderRecord();renderActions();});
+    stepper.append(b);
+   }
+   const reset=doc.createElement("button");reset.type="button";reset.className="prc-offset-value";reset.setAttribute("aria-label","同期調整をリセット");
+   const offset=doc.createElement("strong"),resetLabel=doc.createElement("small");offset.textContent=(offsetMs>=0?"+":"")+(offsetMs/1000).toFixed(1)+"秒";resetLabel.textContent="リセット";reset.append(offset,resetLabel);
+   reset.addEventListener("click",()=>{if(!permitted())return;offsetMs=0;confirmed=false;renderRecord();renderActions();});stepper.insertBefore(reset,stepper.lastChild);
   }
   if(choiceMetadata.length)button(record?"歌詞を変更":"別の歌詞を選ぶ",()=>{
    if(!permitted()||controller||!last)return;choosing=true;renderChoices();
@@ -95,12 +101,12 @@ export function mountPracticeLyricsFlow({host,trackName,artistName,allowed,right
   const ranked=rankLyricsCandidates(choiceMetadata,trackName,artistName,last.duration);
   for(const [i,m] of ranked.entries()){
    const delta=Math.round(m.duration-last.duration);
-   const label=(m.id===record?.id?"選択中：":i===0?"おすすめ：":m.id===preferredId?"前回：":"")+
-    (m.albumName||m.trackName)+"（"+Math.floor(Math.round(m.duration)/60)+":"+String(Math.round(m.duration)%60).padStart(2,"0")+"、動画との差 "+(delta>0?"+":"")+delta+"秒"+(m.hasSyncedLyrics?"・同期データあり":"")+"）";
-   const b=button(label,()=>{if(m.id===record?.id){choosing=false;renderRecord();renderActions();}else void choose(m);});
+   const label=(m.id===record?.id?"✓ ":"")+(m.albumName||m.trackName);
+   const b=button(label,()=>{if(m.id===record?.id){choosing=false;renderRecord();renderActions();}else void choose(m);});b.className+=" prc-lyric-choice";
+   const sub=doc.createElement("small");sub.textContent=Math.floor(Math.round(m.duration)/60)+":"+String(Math.round(m.duration)%60).padStart(2,"0")+" · "+(delta>0?"+":"")+delta+"秒"+(m.hasSyncedLyrics?" · 同期あり":"");b.append(sub);
    b.setAttribute("aria-pressed",String(m.id===record?.id));
   }
-  button("閉じる",()=>{choosing=false;if(record)renderRecord();else status.textContent="歌詞を選択できます。";renderActions();});
+  button("設定に戻る",()=>{choosing=false;if(record)renderRecord();else status.textContent="歌詞を選択できます。";renderActions();});
  }
  async function search(){
   if(started||!permitted()||!last)return;

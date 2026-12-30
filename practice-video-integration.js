@@ -1,5 +1,5 @@
 import {createPracticeVideoClient,getPracticeVideoEndpoint} from "./prc-video-client.js";
-import {mountVideoPicker} from "./prc-video-picker.js?v=prc-ui16fix1";
+import {mountVideoPicker} from "./prc-video-picker.js?v=prc-ui17";
 import {preparePracticePitch,mountPracticePitch} from "./prc-practice-pitch.js?v=prc-pitch-v1";
 
 export function installPracticeVideoStyles(doc=document){
@@ -196,6 +196,172 @@ export function installPracticeVideoStyles(doc=document){
  .prc-simple-card:has(.prc-session-host) .prc-simple-player{border-radius:8px}
  .prc-session-fallback{min-height:44px}
  @media(max-width:360px){.prc-v15-toolbar{grid-template-columns:58px minmax(0,1fr)}.prc-session-panel .prc-v15-transport{grid-template-columns:minmax(44px,1fr) 54px minmax(44px,1fr)}}
+ .detail-select {
+  margin-top:var(--space-section);
+  width:100%
+}
+.detail-select label {
+  display:block;
+  color:var(--muted);
+  font-size:var(--font-caption);
+  margin-bottom:var(--space-2)
+}
+.custom-select {
+  position:relative;
+  display:block;
+  width:100%
+}
+.select-trigger {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:var(--space-2);
+  width:100%;
+  min-height:58px;
+  background:var(--card);
+  border:1px solid var(--accent);
+  border-radius:var(--radius-card);
+  padding:var(--space-3) var(--space-4);
+  font-size:var(--font-body);
+  color:var(--ink);
+  text-align:left;
+  cursor:pointer
+}
+.selected-song {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  gap:var(--space-1);
+  overflow-wrap:anywhere
+}
+.selected-song b {
+  font-size:var(--font-body);
+  font-weight:var(--font-semibold);
+  line-height:1.35
+}
+.selected-song small {
+  font-size:var(--font-caption);
+  color:var(--muted)
+}
+.trigger-chevron {
+  font-size:var(--icon-size);
+  color:var(--accent);
+  flex-shrink:0
+}
+.select-menu {
+  display:none;
+  position:absolute;
+  z-index:30;
+  left:0;
+  right:0;
+  top:calc(100% + var(--space-1));
+  width:100%;
+  max-height:68vh;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius-card);
+  box-shadow:0 8px 24px var(--shadow-color);
+  padding:var(--space-2)
+}
+.custom-select.open .select-menu {
+  display:block
+}
+.song-search-wrap {
+  display:flex;
+  align-items:center;
+  gap:var(--space-2);
+  position:sticky;
+  top:0;
+  z-index:1;
+  background:var(--card);
+  padding:var(--space-1) var(--space-1) var(--space-2);
+  border-bottom:1px solid var(--line)
+}
+.song-search-wrap input {
+  flex:1;
+  min-width:0;
+  width:100%;
+  min-height:var(--control-height);
+  border:1px solid var(--line);
+  border-radius:var(--radius-control);
+  padding:var(--space-2) var(--space-3);
+  font:inherit;
+  font-size:16px;
+  background:var(--surface-subtle);
+  color:var(--ink)
+}
+.song-search-wrap input::-webkit-search-cancel-button{display:none}
+.song-search-clear{
+  display:grid;
+  place-items:center;
+  flex:0 0 var(--control-height);
+  width:var(--control-height);
+  height:var(--control-height);
+  border:1px solid var(--line);
+  border-radius:var(--radius-control);
+  background:var(--card);
+  color:var(--muted);
+  font:inherit;
+  font-size:22px;
+  cursor:pointer;
+}
+.song-search-clear[hidden]{display:none}
+.song-search-wrap input:focus {
+  border-color:var(--accent);
+  background:var(--card)
+}
+.artist-group {
+  padding:var(--space-1) 0 var(--space-2)
+}
+.artist-group:not(:first-child) {
+  border-top:1px solid var(--line);
+  padding-top:var(--space-2)
+}
+.artist-group h3 {
+  margin:var(--space-1) var(--space-2);
+  color:var(--muted);
+  font-size:var(--font-caption);
+  font-weight:var(--font-semibold);
+  overflow-wrap:anywhere
+}
+.select-option {
+  display:flex;
+  align-items:center;
+  gap:var(--space-2);
+  width:100%;
+  min-height:var(--control-height);
+  border:0;
+  background:var(--card);
+  color:var(--ink);
+  text-align:left;
+  padding:var(--space-2);
+  font-size:var(--font-body);
+  line-height:1.35;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  border-radius:var(--radius-control);
+  cursor:pointer
+}
+.select-option:hover,.select-option:focus,.select-option.selected {
+  background:var(--surface-accent);
+  color:var(--accent)
+}
+.select-option span:last-child{min-width:0;overflow-wrap:anywhere}
+.select-option .select-check {
+  width:16px;
+  flex:0 0 16px;
+  color:var(--accent);
+  font-weight:var(--font-bold);
+  text-align:center
+}
+.picker-empty {
+  padding:var(--space-4);
+  color:var(--muted);
+  font-size:var(--font-caption);
+  text-align:center
+}
  /* v1.6: compact practice layout, lyrics hierarchy and symmetric transport. */
  .prc-simple{padding:4px 12px 8px}
  .prc-simple-card:has(.prc-session-host){gap:4px}
@@ -226,6 +392,69 @@ export function installPracticeVideoStyles(doc=document){
  .prc-v15-menu .prc-session-fallback{font-size:13px}
  .prc-v15-menu button{display:block}
  .prc-simple [hidden]{display:none!important}
+ /* v1.7: final mock alignment; shared analysis picker overrides only its placement. */
+ .prc-simple-header{padding:8px 12px 2px}
+ .prc-simple-header .prc-analysis-picker{grid-column:1/-1;margin:0;min-width:0}
+ .prc-analysis-picker .select-trigger{font-family:inherit;min-height:58px}
+ .prc-analysis-picker .selected-song small{letter-spacing:0;font-weight:400}
+ .prc-simple-card:has(.prc-session-host)>.prc-session-host{gap:2px}
+ .prc-session-panel{gap:3px}
+ .prc-session-lyrics .prc-lyrics-line[aria-current=true]{font-size:18px!important;font-weight:600!important;color:var(--accent)}
+ .prc-session-lyrics .prc-lyrics-line[data-next=true]{font-size:13px!important}
+ .prc-session-lyrics .prc-lyrics-line{min-height:44px!important;padding:3px 2px}
+ .prc-v15-lyric-nav{height:44px;display:grid;place-items:center;margin:auto}
+ .prc-v15-lyric-nav svg{width:22px;height:22px}
+ .prc-v16-lyrics-flow .prc-v15-lyrics-settings summary{justify-content:center;color:var(--accent)}
+ .prc-v15-lyrics-settings summary svg{width:22px;height:22px}
+ .prc-settings-body{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0;display:grid;gap:0}
+ .prc-session-lyrics .prc-settings-body .prc-lyrics-choices{padding:0;background:transparent;gap:0}
+ .prc-settings-body .prc-lyrics-choices>button,.prc-settings-body .prc-v15-display-controls>button{border:0;border-radius:0;background:none;color:var(--accent);text-align:left;width:100%;padding:8px;border-top:1px solid var(--line);font-size:14px}
+ .prc-settings-body .prc-v15-display-controls{padding:0}
+ .prc-offset-title{text-align:left;font-size:12px;color:var(--muted);padding:2px 8px}
+ .prc-offset-stepper{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;align-items:center;padding:4px 0 8px}
+ .prc-offset-stepper button{border:0;background:none;color:var(--accent);display:grid;justify-items:center;align-content:center;min-height:54px;padding:2px;font:inherit}
+ .prc-offset-stepper .prc-offset-control strong{width:36px;height:32px;display:grid;place-items:center;border:1px solid var(--line-accent);border-radius:8px;font-size:22px;font-weight:500}
+ .prc-offset-stepper .prc-offset-value strong{font-size:17px;font-variant-numeric:tabular-nums}
+ .prc-offset-stepper small{font-size:11px;color:var(--muted);line-height:1.5}
+ .prc-settings-body .prc-lyric-choice{display:flex;flex-direction:column;gap:2px;color:var(--ink);overflow-wrap:anywhere}
+ .prc-lyric-choice small{font-size:12px;color:var(--muted)}
+ .prc-settings-body .prc-lyric-choice[aria-pressed=true]{background:var(--surface-accent);color:var(--accent);border-radius:6px}
+ .prc-settings-body .prc-lyric-choice[aria-pressed=true]:first-letter{font-weight:600}
+ .prc-v15-controls{padding:8px 12px;gap:2px}
+ .prc-v15-seek-wrap,.prc-v15-seek{height:44px;min-height:44px}
+ .prc-v15-seek{appearance:none;-webkit-appearance:none;background:transparent;cursor:pointer;padding:0}
+ .prc-v15-seek::-webkit-slider-runnable-track{height:4px;background:linear-gradient(to right,var(--accent) 0 var(--prc-progress,0%),var(--line-accent) var(--prc-progress,0%) 100%);border-radius:8px}
+ .prc-v15-seek::-webkit-slider-thumb{-webkit-appearance:none;background:var(--accent);border-radius:50%;width:14px;height:14px;margin-top:-5px}
+ .prc-v15-seek::-moz-range-track{height:4px;background:linear-gradient(to right,var(--accent) 0 var(--prc-progress,0%),var(--line-accent) var(--prc-progress,0%) 100%);border-radius:8px}
+ .prc-v15-seek::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--accent)}
+ .prc-v15-markers{top:18px;left:7px;right:7px}
+ .prc-session-panel .prc-v15-transport button:not(.prc-v15-play):before,.prc-v15-play:before{content:none!important}
+ .prc-session-panel .prc-v15-transport .prc-v15-play{display:flex;align-items:center;justify-content:center;width:54px;height:54px;padding:0}
+ .prc-v15-play svg{display:block;width:28px;height:28px;flex:none}
+ .prc-skip-icon{display:grid;position:relative;place-items:center;width:34px;height:34px}
+ .prc-skip-icon svg{width:32px;height:32px}
+ .prc-skip-icon span{position:absolute;top:50%;left:50%;transform:translate(-50%,-45%);font-size:13px;font-weight:600;line-height:1}
+ .prc-session-panel .prc-session-options select{appearance:auto;-webkit-appearance:menulist;background:var(--card);border:1px solid var(--line-accent);border-radius:8px;min-height:44px;max-width:100%;color:var(--accent);font-size:13px}
+ .prc-session-panel [data-prc-boundary]{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;min-height:44px}
+ .prc-session-panel [data-prc-boundary][data-configured=true]{border:0;background:transparent;padding:0 4px;min-height:44px}
+ .prc-boundary-time{font-size:12px;color:var(--muted);white-space:nowrap}
+ .prc-v15-repeat-heading{min-height:35px}
+ .prc-v15-repeat-box{padding:4px 6px;gap:5px;background:var(--surface-subtle)}
+ .prc-v15-repeat-box[data-enabled=true]{background:var(--surface-accent)}
+ .prc-v15-repeat-box .prc-session-range-status{background:none;display:flex;flex-direction:column;gap:2px;padding:3px 4px}
+ .prc-v15-repeat-box .prc-session-range-status small{font-size:11px;color:var(--muted)}
+ .prc-v15-repeat-box .prc-session-range-status strong{font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+ .prc-v15-picker{position:relative}
+ .prc-v15-picker>.prc-v16-video-heading{min-height:44px;font-size:12px;color:var(--muted)}
+ .prc-v15-picker>.prc-v15-menu{position:relative}
+ .prc-v15-menu summary{color:var(--accent)}
+ .prc-video-menu-items{position:absolute;right:0;top:100%;z-index:20;width:200px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 24px var(--shadow-color);border-radius:10px;padding:4px;display:grid}
+ .prc-v15-menu:not([open]) .prc-video-menu-items{display:none}
+ .prc-v15-menu .prc-video-menu-items>button,.prc-v15-menu .prc-video-menu-items>a{width:100%;min-height:44px;text-align:left;background:none;border:0;border-radius:6px;padding:10px;color:var(--ink);font:inherit;font-size:14px;text-decoration:none;display:flex;align-items:center}
+ .prc-v15-menu .prc-video-menu-items>*+*{border-top:1px solid var(--line)}
+ .prc-v15-menu .prc-video-menu-items>button:hover,.prc-v15-menu .prc-video-menu-items>a:hover{background:var(--surface-subtle)}
+ .prc-simple [hidden]{display:none!important}
+
  `;
  doc.head.append(style);
 }
@@ -316,7 +545,7 @@ export function connectPracticeVideo({client,projectOrigin,host,recordId,allowed
   if(mounting||disposePractice)return;
   mounting=true;clearTimeout(nativeTimeout);clearDiagnostic();let setupStage="MODULE_LOAD";
   try{
-  const {mountRegisteredPractice}=await import("./prc-practice-integration.js?v=prc-ui16fix1");
+  const {mountRegisteredPractice}=await import("./prc-practice-integration.js?v=prc-ui17");
   if(!active()||selected!==id||disposePractice)return;
   disposePitch?.();disposePitch=null;
   let storage;
@@ -334,6 +563,6 @@ export function connectPracticeVideo({client,projectOrigin,host,recordId,allowed
  }
  retryPractice.addEventListener("click",()=>{if(active()&&selected&&practiceCandidate&&!disposePractice)void onRegistered(selected);},{signal});
  return mountVideoPicker(card,{api,recordId,allowed:active,signal,preview,canConfirm,onVideo:showVideo,
-   uiActions:{reloadVideo:(_id)=>{if(active()&&selected===_id){showNative(_id);if(practiceCandidate)showDiagnostic("標準プレーヤーを再読み込みしました。",true);}}},
+   uiActions:{reloadVideo:(_id)=>{if(active()&&selected===_id){if(practiceCandidate){disposePractice?.();disposePractice=null;void onRegistered(_id);}else showNative(_id);}}},
    ...(practiceCandidate?{onRegistered}:{})});
 }

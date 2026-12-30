@@ -1,6 +1,7 @@
+import {mountAnalysisSongPicker} from "./analysis-song-picker.js?v=prc-ui17";
 import {diag,mountDiagnostics} from "./prc-diagnostic.js?v=diag3";
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
-import {connectPracticeVideo,installPracticeVideoStyles} from './practice-video-integration.js?v=prc-ui16fix1';
+import {connectPracticeVideo,installPracticeVideoStyles} from './practice-video-integration.js?v=prc-ui17';
 import {getPracticeVideoEndpoint} from './prc-video-client.js';
 const isolated=location.pathname.endsWith('/practice-isolated.html');
 const publishableKey=isolated?'sb_publishable_6RS2uJrk9yi5CL-dT1Ddgw_TxKoONtt':'sb_publishable_3TXJr2jilfQ_5-Sj-p3TDQ_zHUXozSu';
@@ -74,15 +75,9 @@ function showSimpleHeader(options=[],catalogFailed=false){
  header.querySelector("[data-prc-catalog-status]")?.remove();
  const oldWrap=header.querySelector(".prc-song-choice");if(oldWrap){if(context)oldWrap.before(context);oldWrap.remove();}
  if(options.length){
-  const picker=document.createElement("details");picker.dataset.prcSongPicker="";picker.className="prc-v15-song-picker";
   const current=options.find(x=>x.recordId===params.get("recordId"));
-  const summary=document.createElement("summary"),title=document.createElement("strong"),subtitle=document.createElement("small"),list=document.createElement("div");
-  summary.setAttribute("aria-label","練習する曲を選択");title.textContent=current?.song||"曲を選択";subtitle.textContent=current?.artist||"";subtitle.hidden=!current;
-  const labels=document.createElement("span");labels.append(title,subtitle);summary.append(labels);
-  list.className="prc-v15-song-list";
-  for(const item of options){const b=document.createElement("button"),t=document.createElement("strong"),a=document.createElement("small");b.type="button";t.textContent=item.song;a.textContent=item.artist;b.append(t,a);b.setAttribute("aria-pressed",String(item.recordId===current?.recordId));b.addEventListener("click",()=>{picker.open=false;if(item.recordId!==current?.recordId)location.replace("#"+new URLSearchParams(item));});list.append(b);}
-  picker.append(summary,list);context?.after(picker);if(current&&context)context.hidden=true;
-  picker.addEventListener("keydown",e=>{if(e.key==="Escape"){picker.open=false;summary.focus();}});
+  const picker=mountAnalysisSongPicker({host:header,options,selected:current,onSelect:item=>{if(item.recordId!==current?.recordId)location.replace("#"+new URLSearchParams(item));}});
+  context?.after(picker);if(current&&context)context.hidden=true;
  }else if(catalogFailed){
   const note=document.createElement("p");note.dataset.prcCatalogStatus="";note.className="prc-simple-status";note.setAttribute("role","status");note.textContent="曲一覧を取得できませんでした。分析画面から選択してください。";context?.after(note);
  }

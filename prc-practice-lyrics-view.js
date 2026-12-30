@@ -1,3 +1,4 @@
+import {icon} from "./prc-ui-icons.js";
 import {activeLyricIndex,intervalFromLyricRows} from "./prc-practice-core.js";
 
 // Reusable lyrics view. The owner/rights/alignment policy remains with the
@@ -51,7 +52,7 @@ export function mountPracticeLyrics({host,rows=null,plain=null,duration,offsetMs
   }
   followButton=doc.createElement("button");followButton.type="button";followButton.className="prc-session-button prc-lyrics-follow";followButton.textContent="自動追従：オン";followButton.setAttribute("aria-pressed","true");
   followButton.addEventListener("click",()=>setFollow(!follow),{signal:controller.signal});
-  const previous=doc.createElement("button"),next=doc.createElement("button");previous.type=next.type="button";previous.className=next.className="prc-v15-lyric-nav";previous.textContent="⌃";next.textContent="⌄";previous.setAttribute("aria-label","前の歌詞");next.setAttribute("aria-label","次の歌詞");
+  const previous=doc.createElement("button"),next=doc.createElement("button");previous.type=next.type="button";previous.className=next.className="prc-v15-lyric-nav";previous.append(icon(doc,"up"));next.append(icon(doc,"down"));previous.setAttribute("aria-label","前の歌詞");next.setAttribute("aria-label","次の歌詞");
   const eligibleIndices=()=>[...buttons.keys()].filter(i=>rows[i].timeMs+offsetMs>=0&&rows[i].timeMs+offsetMs<duration*1000);
   function targetFor(delta){const indices=eligibleIndices();return delta<0?indices.filter(i=>i<current).pop():indices.find(i=>i>current);}
   function navAllowed(){try{return !disposed&&valid()&&typeof onSeekPhrase==="function"&&canSeekPhrase()===true;}catch{return false;}}
@@ -62,7 +63,7 @@ export function mountPracticeLyrics({host,rows=null,plain=null,duration,offsetMs
   }
   const guide=doc.createElement("p");guide.className="prc-v15-lyric-guide";guide.textContent="歌詞を上下にスワイプして練習箇所を選べます";
   let seen=false;try{seen=doc.defaultView.localStorage.getItem("prc-v15-lyric-guide")==="1";}catch{}
-  guide.hidden=seen||typeof onSeekPhrase!=="function";
+  guide.hidden=true;
   function dismissGuide(){if(guide.hidden)return;guide.hidden=true;try{doc.defaultView.localStorage.setItem("prc-v15-lyric-guide","1");}catch{}}
   previous.addEventListener("click",()=>move(-1),{signal:controller.signal});next.addEventListener("click",()=>move(1),{signal:controller.signal});
   let touch=null;
