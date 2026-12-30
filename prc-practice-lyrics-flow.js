@@ -1,5 +1,5 @@
-import {diag} from "./prc-diagnostic.js?v=diag2";
-import {createLyricsClient} from "./prc-lyrics-client.js?v=prc-diag2";
+import {diag} from "./prc-diagnostic.js?v=diag3";
+import {createLyricsClient} from "./prc-lyrics-client.js?v=prc-functionfix1";
 import {mountPracticeLyrics} from "./prc-practice-lyrics-view.js?v=ux15-cache1";
 
 const name=v=>typeof v==="string"&&v.length<=300&&v.trim()&&!/[\x00-\x1f\x7f]/.test(v);
@@ -14,7 +14,7 @@ export function rankLyricsCandidates(items,trackName,artistName,duration){
   if(!m||!Number.isSafeInteger(m.id)||m.id<1||seen.has(m.id)||!matching(m.trackName,trackName)||!matching(m.artistName,artistName)||m.instrumental||!(m.hasSyncedLyrics||m.hasPlainLyrics)||!Number.isFinite(m.duration)||m.duration<=0)return false;
   seen.add(m.id);return true;
  }).sort((a,b)=>{
-  const tier=m=>near(m,duration)&&m.hasSyncedLyrics?0:near(m,duration)?1:2;
+  const tier=m=>near(m,duration)&&m.hasSyncedLyrics?0:near(m,duration)?1:m.hasSyncedLyrics?2:3;
   return tier(a)-tier(b)||
    (tier(a)<2?Number(variant(a))-Number(variant(b)):0)||
    Math.abs(a.duration-duration)-Math.abs(b.duration-duration)||
@@ -29,29 +29,45 @@ export function mountPracticeLyricsFlow({host,trackName,artistName,allowed,right
  const doc=host.ownerDocument,section=doc.createElement("section"),heading=doc.createElement("h3"),status=doc.createElement("p"),choices=doc.createElement("div"),display=doc.createElement("div");
  heading.textContent="歌詞";status.className="prc-simple-status";status.setAttribute("role","status");choices.className="prc-lyrics-choices";
  section.append(heading,status,choices,display);host.append(section);
- let disposed=false,started=false,controller=null,view=null,record=null,confirmed=false,last=null,client=provider,preferredId=null,choiceMetadata=[],renderedDuration=null,choosing=false;
+ let disposed=false,started=false,controller=null,view=null,record=null,confirmed=false,last=null,client=provider,preferredId=null,choiceMetadata=[],renderedDuration=null,choosing=false,offsetMs=0,trialSync=false;
  const active=()=>{try{return !disposed&&allowed()===true;}catch{return false;}};
  const permitted=()=>{try{return active()&&rightsApproved()===true;}catch{return false;}};
- function clear(){heading.hidden=false;controller?.abort();controller=null;view?.destroy();view=null;renderedDuration=null;record=null;confirmed=false;choosing=false;choiceMetadata=[];choices.replaceChildren();display.replaceChildren();onReference(null);}
+ function clear(){heading.hidden=false;controller?.abort();controller=null;view?.destroy();view=null;renderedDuration=null;record=null;confirmed=false;offsetMs=0;trialSync=false;choosing=false;choiceMetadata=[];choices.replaceChildren();display.replaceChildren();onReference(null);}
  function button(label,fn){const b=doc.createElement("button");b.type="button";b.className="prc-session-button";b.textContent=label;b.addEventListener("click",fn);choices.append(b);return b;}
  function renderRecord(){
   view?.destroy();view=null;renderedDuration=null;display.replaceChildren();
   if(!permitted()||!record||!last)return;
   const value=record;
-  const rows=canSync(value)?value.rows:null;
-  if(!choosing)status.textContent=rows?(confirmed?"":"同期は目安です。"):"動画と同期できないため、歌詞のみ表示します。";
+  const rows=canSync(value)||(trialSync||autoTrial(value)||near(value,last.duration))&&hasUsableRows(value)?value.rows:null;
+  const exact=canSync(value);
+  diag('lyrics_alignment',{duration:value.duration,delta:value.duration-last.duration,hasRows:!!value.rows?.length,code:value.syncIssue,rowsFit:fits(value),synced:!!rows,offsetMs});
+  if(!choosing)status.textContent=rows?(exact?(confirmed?"":"同期は目安です。"):"仮同期：動画と歌詞の収録時間が異なります。"):(value.rows?.length?"収録時間が異なります。仮同期を試すか、歌詞のみ表示できます。":"同期データがないため、歌詞のみ表示します。");
   const preview=value.plain??value.rows?.map(r=>r.lines.join("\n")).join("\n")??null;
-  view=mountPracticeLyrics({host:display,rows,plain:preview,duration:last.duration,
+  view=mountPracticeLyrics({host:display,rows,plain:preview,duration:last.duration,offsetMs,
    allowed:permitted,onSection:interval=>{if(!confirmed||!canSync(value)||!permitted()||onSection(interval)===false)throw Error("LYRIC_SECTION_REJECTED");}});
   heading.hidden=true;renderedDuration=last.duration;view.setPosition(last.time);
  }
- function canSync(value){return !!(last&&value?.rows?.length&&near(value,last.duration)&&value.rows.every(r=>r.timeMs<=last.duration*1000));}
+ function fits(value){return !!(last&&value?.rows?.length&&value.rows.every(r=>r.timeMs+offsetMs>=0&&r.timeMs+offsetMs<=last.duration*1000));}
+ function hasUsableRows(value){return !!(last&&value?.rows?.filter(r=>r.lines.length&&r.timeMs+offsetMs>=0&&r.timeMs+offsetMs<=last.duration*1000).length>=2);}
+ function canSync(value){return !!(last&&near(value,last.duration)&&fits(value));}
+ function autoTrial(value){return !!(last&&Math.abs(value.duration-last.duration)<=10&&hasUsableRows(value));}
  function renderActions(){
   choices.replaceChildren();
+  if(!last)return;
   if(record&&canSync(record)&&!confirmed)button("歌詞から区間指定を有効にする",()=>{
    if(!permitted()||!canSync(record))return;
    confirmed=true;renderRecord();renderActions();
   });
+  if(record&&hasUsableRows(record)&&!near(record,last.duration)&&!autoTrial(record)){
+   button(trialSync?"歌詞のみ表示":"仮同期を試す",()=>{if(!permitted())return;trialSync=!trialSync;confirmed=false;renderRecord();renderActions();});
+  }
+  if(record&&(near(record,last.duration)||trialSync||autoTrial(record))&&hasUsableRows(record)){
+   for(const delta of [-500,500])button(delta<0?"歌詞を0.5秒早める":"歌詞を0.5秒遅らせる",()=>{
+    if(!permitted())return;const old=offsetMs;offsetMs=Math.max(-30000,Math.min(30000,offsetMs+delta));
+    if(!hasUsableRows(record)){offsetMs=old;return;}confirmed=false;renderRecord();renderActions();
+   });
+   if(offsetMs!==0)button("同期調整をリセット",()=>{if(!permitted())return;offsetMs=0;confirmed=false;renderRecord();renderActions();});
+  }
   if(choiceMetadata.length)button(record?"歌詞を変更":"別の歌詞を選ぶ",()=>{
    if(!permitted()||controller||!last)return;choosing=true;renderChoices();
   });
@@ -65,7 +81,7 @@ export function mountPracticeLyricsFlow({host,trackName,artistName,allowed,right
    if(!permitted()||controller!==current||current.signal.aborted)return;
    if(value.id!==meta.id||!matching(value.trackName,trackName)||!matching(value.artistName,artistName)||
       value.albumName!==meta.albumName||value.duration!==meta.duration||value.instrumental||(!value.plain&&!value.rows?.length))throw Error("LYRIC_METADATA_MISMATCH");
-   diag('lyrics_flow',{result:'ready',synced:canSync(value)});record=value;confirmed=false;onReference(value.id);
+   record=value;confirmed=false;offsetMs=0;trialSync=false;diag('lyrics_flow',{result:'ready',synced:canSync(value)||autoTrial(value)});onReference(value.id);
    renderRecord();renderActions();
   }catch(e){diag('lyrics_flow',{result:'error',code:e?.message});if(permitted()&&controller===current){status.textContent="歌詞を取得できませんでした。";renderActions();}}
   finally{if(controller===current)controller=null;}
@@ -88,13 +104,14 @@ export function mountPracticeLyricsFlow({host,trackName,artistName,allowed,right
   if(started||!permitted()||!last)return;
   started=true;
   if(!name(trackName)||!name(artistName)){status.textContent="曲名・アーティスト名を確認できません。";return;}
-  const current=new AbortController();controller=current;status.textContent="歌詞を読み込み中…";
+  const initialDuration=last.duration;const current=new AbortController();controller=current;status.textContent="歌詞を読み込み中…";
   try{
    client??=createLyricsClient({rightsApproved:permitted});
    const items=await client.search({trackName,artistName,signal:current.signal});
    if(!permitted()||controller!==current||current.signal.aborted)return;
-   choiceMetadata=rankLyricsCandidates(items,trackName,artistName,last?.duration??0);
+   choiceMetadata=rankLyricsCandidates(items,trackName,artistName,last?.duration??initialDuration);
    diag('lyrics_search',{count:items.length,matches:choiceMetadata.length,durationMatches:last?choiceMetadata.filter(m=>near(m,last.duration)).length:0});
+   for(const [index,m] of choiceMetadata.entries())diag('lyrics_candidate',{index,duration:m.duration,delta:m.duration-(last?.duration??initialDuration),hasSynced:m.hasSyncedLyrics,hasPlain:m.hasPlainLyrics});
    if(!choiceMetadata.length){status.textContent="歌詞表示に未対応";return;}
   }catch(e){diag('lyrics_flow',{result:'error',code:e?.message});if(permitted()&&controller===current)status.textContent="歌詞を取得できませんでした。";return;}
   finally{if(controller===current)controller=null;}

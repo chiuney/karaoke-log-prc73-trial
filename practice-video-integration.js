@@ -223,7 +223,7 @@ export function connectPracticeVideo({client,projectOrigin,host,recordId,allowed
   if(mounting||disposePractice)return;
   mounting=true;clearTimeout(nativeTimeout);clearDiagnostic();let setupStage="MODULE_LOAD";
   try{
-  const {mountRegisteredPractice}=await import("./prc-practice-integration.js?v=prc-autolyrics1");
+  const {mountRegisteredPractice}=await import("./prc-practice-integration.js?v=prc-functionfix1");
   if(!active()||selected!==id||disposePractice)return;
   disposePitch?.();disposePitch=null;
   let storage;

@@ -1,4 +1,4 @@
-import {diag} from "./prc-diagnostic.js?v=diag2";
+import {diag} from "./prc-diagnostic.js?v=diag3";
 // Sandboxed separate-origin bridge. The auth-bearing parent never executes
 // the external YouTube API script or grants it access to app-origin storage.
 const ROOT="https://chiuney.github.io";

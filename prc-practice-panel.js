@@ -118,7 +118,7 @@ export function mountPracticePanel({host,session,allowed,controlAllowed,onPositi
   if(!active()){destroy();return;}
   last=result?.snapshot??null;
   if(!last){stop();manualStatus="";onPosition(null);update();return;}
-  if(!canControl()&&(session.getState().enabled||pending!==null))stop();
+  if(!canControl()&&(session.getState().enabled||pending!==null)&&result.action?.type!=="suspended")stop();
   if(result.action?.type==="disabled"&&result.action.reason!=="manual"){
    pending=null;manualStatus="繰り返しを解除しました。";
   }

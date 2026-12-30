@@ -1,12 +1,13 @@
 // Trial-only diagnostics. No request bodies, URLs, credential values, IDs or lyrics.
-const VERSION="PRC73-DIAG-2";
+const VERSION="PRC73-DIAG-3";
 const enums={
  stage:"FRAME_LOADING INIT_SENT API_LOADING API_SCRIPT_LOADED API_READY PLAYER_CREATED PLAYER_READY WAIT_VIDEO_ID WAIT_DURATION WAIT_CLOCK WAIT_RATE SNAPSHOT_SENT SNAPSHOT_READY CLOCK_STALE PLAY_BLOCKED",
  op:"init4 sample transport_play transport_pause play pause seek rate",
  result:"allowed denied error missing unavailable matched unmatched not_found ready blocked",
  target:"lyrics_search lyrics_get",
- action:"play seek boundary_start boundary_end repeat rate clear forward back other",
- code:"LYRIC_RIGHTS_NOT_APPROVED LYRIC_REQUEST_BUSY LYRIC_RETRY_LATER LYRIC_RATE_LIMIT LYRIC_UNAVAILABLE LYRIC_NOT_FOUND LYRIC_HTTP_ERROR LYRIC_INVALID_CONTENT_TYPE LYRIC_RESPONSE_TOO_LARGE LYRIC_METADATA_MISMATCH INVALID_LYRIC_METADATA INVALID_LYRIC_SEARCH INVALID_LYRIC_QUERY LYRIC_ID_MISMATCH INVALID_LYRIC_TEXT INVALID_LYRIC_ID BRIDGE_CONTROL_NOT_AUTHORIZED BRIDGE_NO_CLOCK BRIDGE_PLAYER_NOT_CONTROLLABLE BRIDGE_INVALID_COMMAND BRIDGE_TRANSPORT_UNAVAILABLE BRIDGE_UNAVAILABLE BRIDGE_CLOCK_STALE BRIDGE_NAVIGATED BRIDGE_INIT BRIDGE_CALLBACK BRIDGE_SAMPLE BRIDGE_TIMEOUT_FRAME_LOADING BRIDGE_TIMEOUT_PLAYER_CREATED BRIDGE_TIMEOUT_PLAYER_READY YT_2 YT_5 YT_100 YT_101 YT_150 YT_153 TypeError AbortError SyntaxError Error OTHER",
+ action:"play seek boundary_start boundary_end repeat rate clear forward back other suspended disabled",
+ reason:"unavailable invalid-snapshot ended return-timeout outside-seek outside-or-discontinuous manual auto-seek-not-authorized player-error suspension-timeout suspension-invalid",
+ code:"LYRIC_RIGHTS_NOT_APPROVED LYRIC_REQUEST_BUSY LYRIC_RETRY_LATER LYRIC_RATE_LIMIT LYRIC_UNAVAILABLE LYRIC_NOT_FOUND LYRIC_HTTP_ERROR LYRIC_INVALID_CONTENT_TYPE LYRIC_RESPONSE_TOO_LARGE LYRIC_METADATA_MISMATCH INVALID_LYRIC_METADATA INVALID_LYRIC_SEARCH INVALID_LYRIC_QUERY LYRIC_ID_MISMATCH INVALID_LYRIC_TEXT INVALID_LYRIC_ID INVALID_LRC INVALID_LRC_LINE UNSUPPORTED_LRC_OFFSET NO_SYNCED_LYRICS BRIDGE_CONTROL_NOT_AUTHORIZED BRIDGE_NO_CLOCK BRIDGE_PLAYER_NOT_CONTROLLABLE BRIDGE_INVALID_COMMAND BRIDGE_TRANSPORT_UNAVAILABLE BRIDGE_UNAVAILABLE BRIDGE_CLOCK_STALE BRIDGE_NAVIGATED BRIDGE_INIT BRIDGE_CALLBACK BRIDGE_SAMPLE BRIDGE_TIMEOUT_FRAME_LOADING BRIDGE_TIMEOUT_PLAYER_CREATED BRIDGE_TIMEOUT_PLAYER_READY YT_2 YT_5 YT_100 YT_101 YT_150 YT_153 TypeError AbortError SyntaxError Error OTHER",
  directive:"script-src script-src-elem connect-src frame-src style-src style-src-elem img-src media-src default-src worker-src",
  visibility:"visible hidden"
 };
@@ -15,7 +16,7 @@ const schema={
  connection:{stage:"enum"},bridge_send:{op:"enum",value:"number"},bridge_snapshot:{state:"number",time:"number",duration:"number",rate:"number"},
  bridge_error:{code:"enum"},control:{allowed:"boolean",enabled:"boolean"},transport:{result:"enum"},
  lyrics_request:{target:"enum"},lyrics_response:{target:"enum",status:"number"},lyrics_error:{target:"enum",code:"enum"},
- lyrics_search:{count:"number",matches:"number",durationMatches:"number"},lyrics_flow:{result:"enum",code:"enum",synced:"boolean"},
+ lyrics_candidate:{index:"number",duration:"number",delta:"number",hasSynced:"boolean",hasPlain:"boolean"},lyrics_alignment:{code:"enum",duration:"number",delta:"number",hasRows:"boolean",rowsFit:"boolean",synced:"boolean",offsetMs:"number"},repeat_action:{action:"enum",reason:"enum"},lyrics_search:{count:"number",matches:"number",durationMatches:"number"},lyrics_flow:{result:"enum",code:"enum",synced:"boolean"},
  csp:{directive:"enum",target:"enum"},js_error:{code:"enum"},visibility:{visibility:"enum"},click:{action:"enum",disabled:"boolean"},screen:{stage:"enum",playDisabled:"boolean",rateDisabled:"boolean",startDisabled:"boolean",endDisabled:"boolean",repeatDisabled:"boolean",candidates:"number",hasPlayer:"boolean",hasPanel:"boolean"}
 };
 export function sanitize(kind,data={}){
@@ -25,25 +26,27 @@ export function sanitize(kind,data={}){
   const v=data[k];if(t==="boolean"&&typeof v==="boolean")safe[k]=v;
   else if(t==="number"&&typeof v==="number"&&Number.isFinite(v)&&Math.abs(v)<=1e6)safe[k]=Math.round(v*1000)/1000;
   else if(t==="enum"&&typeof v==="string"&&enums[k]?.split(" ").includes(v))safe[k]=v;
-  else if(k==="code"&&t==="enum")safe[k]="OTHER";
+  else if(k==="code"&&t==="enum"&&v!==undefined&&v!==null)safe[k]="OTHER";
  }
  return safe;
 }
 export function createRecorder(now=()=>performance.now()){
- let running=false,t0=0,events=[],dropped=0,lastSnapshot=-Infinity,lastControl="",latest={};
+ let running=false,t0=0,events=[],dropped=0,lastSnapshot=-Infinity,lastControl="",lastScreen="",latest={};
  return {get running(){return running;},emit(kind,data){
   const safe=sanitize(kind,data);if(!safe)return;
-  if(["access","owner","catalog","selection","connection","control","lyrics_flow"].includes(kind)){
+  if(["access","owner","catalog","selection","connection","control","lyrics_flow","lyrics_alignment"].includes(kind)){
    const same=JSON.stringify(latest[kind])===JSON.stringify(safe);latest[kind]=safe;if(same)return;
   }
   if(!running)return;
+  if(kind==="bridge_send"&&safe.op==="sample")return;
   const t=now();
   if(kind==="bridge_snapshot"){
-   if(t-lastSnapshot<250)return;lastSnapshot=t;
+   if(t-lastSnapshot<1000)return;lastSnapshot=t;
   }
+  if(kind==="screen"){const key=JSON.stringify(safe);if(key===lastScreen)return;lastScreen=key;}
   if(kind==="control"){const key=JSON.stringify(safe);if(key===lastControl)return;lastControl=key;}
   if(events.length>=2000){dropped++;return;}events.push({ms:Math.round(t-t0),...safe});
- },start(){running=true;t0=now();events=[];dropped=0;lastSnapshot=-Infinity;lastControl="";for(const v of Object.values(latest))events.push({ms:0,...v,initial:true});},
+ },start(){running=true;t0=now();events=[];dropped=0;lastSnapshot=-Infinity;lastControl="";lastScreen="";for(const v of Object.values(latest))events.push({ms:0,...v,initial:true});},
  stop(){running=false;return {version:VERSION,elapsedMs:Math.round(now()-t0),dropped,events:[...events]};}};
 }
 const recorder=createRecorder();

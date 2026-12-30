@@ -1,4 +1,4 @@
-import {diag} from "./prc-diagnostic.js?v=diag2";
+import {diag} from "./prc-diagnostic.js?v=diag3";
 import {parseSyncedLyrics,lyricReference} from "./prc-practice-core.js";
 const BASE="https://lrclib.net";
 const CLIENT="KaraokeLog practice-candidate/0.1 (https://github.com/chiuney/karaoke-log-dev)";

@@ -1,10 +1,10 @@
-import {diag} from "./prc-diagnostic.js?v=diag2";
-import {createPracticeBridgeFrame,createPracticeBridge} from "./prc-practice-bridge.js?v=prc-diag2";
-import {createYoutubePracticeSession} from "./prc-youtube-session.js?v=prc-repair1";
-import {mountPracticePanel} from "./prc-practice-panel.js?v=prc-oneplay-v5";
+import {diag} from "./prc-diagnostic.js?v=diag3";
+import {createPracticeBridgeFrame,createPracticeBridge} from "./prc-practice-bridge.js?v=prc-functionfix1";
+import {createYoutubePracticeSession} from "./prc-youtube-session.js?v=prc-functionfix1";
+import {mountPracticePanel} from "./prc-practice-panel.js?v=prc-functionfix1";
 import {mountPracticeStorage} from "./prc-practice-storage-view.js";
 import {createPracticeControlPolicy} from "./prc-practice-control-policy.js";
-import {mountPracticeLyricsFlow} from "./prc-practice-lyrics-flow.js?v=prc-autolyrics1";
+import {mountPracticeLyricsFlow} from "./prc-practice-lyrics-flow.js?v=prc-functionfix1";
 
 // Isolated candidate or server-confirmed production owner trial.
 // Lyrics access is limited by the caller’s owner-trial policy; no claim of third-party rights. Transport is a direct user action.
@@ -39,12 +39,13 @@ export function mountRegisteredPractice({card,preview,videoId,trackName,artistNa
   const result=session.tick();
   if(trial&&result.action?.type==="disabled"&&result.action.reason!=="manual")trial.stop();
   diag('control',{allowed:control(),enabled:session.getState().enabled});
-  if(!control()&&session.getState().enabled)session.toggle(false);
+  if(result.action?.type==="suspended"||result.action?.type==="disabled"||result.action?.type==="seek")diag("repeat_action",{action:result.action.type,reason:result.action.reason});
+  if(!control()&&session.getState().enabled&&result.action?.type!=="suspended")session.toggle(false);
   panel.feed(result);lyrics.update(result.snapshot);
  }
  try{
   bridge=createPracticeBridge({frame,videoId,allowed:active,commandAllowed:control,transportAllowed:()=>active()&&ownerTrial===true&&!doc.hidden,onPlaybackBlocked:()=>{diag('transport',{result:'blocked'});blocked=true;connectionStatus(connectionStage);},onReady:update,onSnapshot:update,onStale:update,onStatus:connectionStatus,onError:reason=>close(true,reason),onCommand:(op,value)=>trial?.command(op,value)});
-  session=createYoutubePracticeSession({player:bridge.player,videoId,allowed:active,visible:()=>!doc.hidden,contentControlAllowed:control});
+  session=createYoutubePracticeSession({player:bridge.player,videoId,allowed:active,visible:()=>!doc.hidden,contentControlAllowed:control,sampledBridge:!!trial});
   card.append(host);connectionStatus("FRAME_LOADING");
   panel=mountPracticePanel({host,session,allowed:active,controlAllowed:control,onRangeEdit:()=>lyrics?.clearSelection(),uiActions:trial?{playbackReady:()=>bridge.canTransport(),togglePlayback:()=>{try{bridge.transport();diag('transport',{result:'allowed'});}catch(e){diag('transport',{result:'error'});throw e;}}}:{togglePlayback:()=>session.togglePlayback()}});
   lyrics=mountPracticeLyricsFlow({automatic:true,host:panel.lyricsHost,trackName,artistName,allowed:active,rightsApproved,provider:lyricsProvider,onSection:interval=>panel.setSection(interval,{fromLyrics:true}),onReference:id=>{selectedLyricId=id;}});
