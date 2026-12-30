@@ -31,6 +31,15 @@ export function mountPracticeLyricsFlow({host,trackName,artistName,allowed,right
  section.className="prc-v16-lyrics-flow";heading.textContent="歌詞";status.className="prc-simple-status";status.setAttribute("role","status");choices.className="prc-lyrics-choices";
  const settings=doc.createElement("details"),summary=doc.createElement("summary");settings.className="prc-v15-lyrics-settings";summary.append(icon(doc,"gear"));summary.setAttribute("aria-label","歌詞の設定");summary.title="歌詞の設定";const displayControls=doc.createElement("div");const settingsBody=doc.createElement("div");settingsBody.className="prc-settings-body";settingsBody.append(choices,displayControls);settings.append(summary,settingsBody);settings.hidden=true;
  section.append(heading,display,status,settings);host.append(section);
+ // Keep the settings overlay out of the layout; dismissal never changes playback.
+ const settingsEvents=new AbortController();
+ doc.addEventListener?.("click",event=>{
+  if(settings.open&&!settings.contains(event.target))settings.open=false;
+ },{capture:true,signal:settingsEvents.signal});
+ doc.addEventListener?.("keydown",event=>{
+  if(event.key==="Escape"&&settings.open){settings.open=false;summary.focus?.();event.preventDefault();}
+ },{signal:settingsEvents.signal});
+
  let disposed=false,started=false,controller=null,view=null,record=null,confirmed=false,last=null,client=provider,preferredId=null,choiceMetadata=[],renderedDuration=null,choosing=false,offsetMs=0,trialSync=false;
  const active=()=>{try{return !disposed&&allowed()===true;}catch{return false;}};
  const permitted=()=>{try{return active()&&rightsApproved()===true;}catch{return false;}};
@@ -61,7 +70,7 @@ export function mountPracticeLyricsFlow({host,trackName,artistName,allowed,right
    confirmed=true;renderRecord();renderActions();
   });
   if(record&&hasUsableRows(record)&&!near(record,last.duration)&&!autoTrial(record)){
-   button(trialSync?"歌詞のみ表示":"仮同期を試す",()=>{if(!permitted())return;trialSync=!trialSync;confirmed=false;renderRecord();renderActions();});
+   button(trialSync?"同期なしで表示":"仮同期を試す",()=>{if(!permitted())return;trialSync=!trialSync;confirmed=false;renderRecord();renderActions();});
   }
   if(record&&(near(record,last.duration)||trialSync||autoTrial(record))&&hasUsableRows(record)){
    const stepper=doc.createElement("div");stepper.className="prc-offset-stepper";
@@ -134,7 +143,7 @@ export function mountPracticeLyricsFlow({host,trackName,artistName,allowed,right
   if(record&&(!view||renderedDuration!==last.duration)){if(!canSync(record))confirmed=false;renderRecord();if(!choosing&&!controller)renderActions();}else if(view)view.setPosition(last.time);
   if(!started)void search();else if(automatic&&!record&&!controller&&!choosing&&choiceMetadata.length&&status.textContent==="歌詞を読み込み中…")void choose(rankLyricsCandidates(choiceMetadata,trackName,artistName,last.duration)[0]);
  }
- function destroy(){if(disposed)return;disposed=true;clear();section.remove();}
+ function destroy(){if(disposed)return;disposed=true;settingsEvents.abort();clear();section.remove();}
  update(null);
  return Object.freeze({update,destroy,clearSelection(){view?.clearSelection();},setPreferredId(id){
   preferredId=Number.isSafeInteger(id)&&id>0?id:null;

@@ -1,10 +1,10 @@
 import {diag} from "./prc-diagnostic.js?v=diag3";
 import {createPracticeBridgeFrame,createPracticeBridge} from "./prc-practice-bridge.js?v=prc-functionfix1";
 import {createYoutubePracticeSession} from "./prc-youtube-session.js?v=prc-resumefix1";
-import {mountPracticePanel} from "./prc-practice-panel.js?v=prc-ui17";
+import {mountPracticePanel} from "./prc-practice-panel.js?v=prc-ui18";
 import {mountPracticeStorage} from "./prc-practice-storage-view.js";
 import {createPracticeControlPolicy} from "./prc-practice-control-policy.js";
-import {mountPracticeLyricsFlow} from "./prc-practice-lyrics-flow.js?v=prc-ui17";
+import {mountPracticeLyricsFlow} from "./prc-practice-lyrics-flow.js?v=prc-ui18";
 
 // Isolated candidate or server-confirmed production owner trial.
 // Lyrics access is limited by the caller’s owner-trial policy; no claim of third-party rights. Transport is a direct user action.

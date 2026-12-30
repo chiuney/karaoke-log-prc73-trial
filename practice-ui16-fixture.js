@@ -1,9 +1,9 @@
 import {mountAnalysisSongPicker} from "./analysis-song-picker.js";
 // Trial-only visual/interaction fixture: no external API, auth, music or storage.
-import {installPracticeVideoStyles} from "./practice-video-integration.js?v=prc-ui17";
-import {mountPracticePanel} from "./prc-practice-panel.js?v=prc-ui17";
-import {mountPracticeLyricsFlow} from "./prc-practice-lyrics-flow.js?v=prc-ui17";
-import {mountVideoPicker} from "./prc-video-picker.js?v=prc-ui17";
+import {installPracticeVideoStyles} from "./practice-video-integration.js?v=prc-ui18";
+import {mountPracticePanel} from "./prc-practice-panel.js?v=prc-ui18";
+import {mountPracticeLyricsFlow} from "./prc-practice-lyrics-flow.js?v=prc-ui18";
+import {mountVideoPicker} from "./prc-video-picker.js?v=prc-ui18";
 installPracticeVideoStyles(document);
 const options=[{song:"架空曲 A",artist:"架空アーティスト",recordId:"a"},{song:"架空曲 B",artist:"別のアーティスト",recordId:"b"}];
 mountAnalysisSongPicker({host:document.querySelector("header"),options,selected:options[0],onSelect:()=>{}});
