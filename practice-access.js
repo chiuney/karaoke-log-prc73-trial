@@ -1,6 +1,6 @@
 import {diag,mountDiagnostics} from "./prc-diagnostic.js?v=diag3";
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
-import {connectPracticeVideo,installPracticeVideoStyles} from './practice-video-integration.js?v=prc-resumefix1';
+import {connectPracticeVideo,installPracticeVideoStyles} from './practice-video-integration.js?v=prc-ui15fix1';
 import {getPracticeVideoEndpoint} from './prc-video-client.js';
 const isolated=location.pathname.endsWith('/practice-isolated.html');
 const publishableKey=isolated?'sb_publishable_6RS2uJrk9yi5CL-dT1Ddgw_TxKoONtt':'sb_publishable_3TXJr2jilfQ_5-Sj-p3TDQ_zHUXozSu';
@@ -10,6 +10,7 @@ const host=document.getElementById('prc-preview'),gate=document.getElementById('
 const fallbackBack=document.querySelector('body > a.prc-back');
 let revision=0;
 mountDiagnostics();
+const diagnosticBox=document.getElementById("prc-diagnostic");if(diagnosticBox)document.body.append(diagnosticBox);
 const RECORD=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validName=value=>typeof value==="string"&&value.trim()&&value.length<=300&&!/[\x00-\x1f\x7f]/.test(value);
 function visibleOptions(records,preferredId){
@@ -73,16 +74,15 @@ function showSimpleHeader(options=[],catalogFailed=false){
  header.querySelector("[data-prc-catalog-status]")?.remove();
  const oldWrap=header.querySelector(".prc-song-choice");if(oldWrap){if(context)oldWrap.before(context);oldWrap.remove();}
  if(options.length){
-  const picker=document.createElement("select");picker.dataset.prcSongPicker="";picker.className="prc-v15-song-picker";picker.setAttribute("aria-label","練習する曲");
-  const placeholder=document.createElement("option");placeholder.value="";placeholder.textContent="曲を選択";placeholder.disabled=true;picker.append(placeholder);
-  for(const item of options){const o=document.createElement("option");o.value=item.recordId;o.textContent=item.song+" ／ "+item.artist;picker.append(o);}
+  const picker=document.createElement("details");picker.dataset.prcSongPicker="";picker.className="prc-v15-song-picker";
   const current=options.find(x=>x.recordId===params.get("recordId"));
-  picker.value=current?.recordId||"";
-  picker.addEventListener("change",()=>{const item=options.find(x=>x.recordId===picker.value);if(item)location.replace("#"+new URLSearchParams(item));});
-  context?.after(picker);
-  // A real, visible native select is the tap target on iPhone. The current
-  // selection already contains both title and artist, so don't duplicate it.
-  if(current&&context)context.hidden=true;
+  const summary=document.createElement("summary"),title=document.createElement("strong"),subtitle=document.createElement("small"),list=document.createElement("div");
+  summary.setAttribute("aria-label","練習する曲を選択");title.textContent=current?.song||"曲を選択";subtitle.textContent=current?.artist||"";subtitle.hidden=!current;
+  const labels=document.createElement("span");labels.append(title,subtitle);summary.append(labels);
+  list.className="prc-v15-song-list";
+  for(const item of options){const b=document.createElement("button"),t=document.createElement("strong"),a=document.createElement("small");b.type="button";t.textContent=item.song;a.textContent=item.artist;b.append(t,a);b.setAttribute("aria-pressed",String(item.recordId===current?.recordId));b.addEventListener("click",()=>{picker.open=false;if(item.recordId!==current?.recordId)location.replace("#"+new URLSearchParams(item));});list.append(b);}
+  picker.append(summary,list);context?.after(picker);if(current&&context)context.hidden=true;
+  picker.addEventListener("keydown",e=>{if(e.key==="Escape"){picker.open=false;summary.focus();}});
  }else if(catalogFailed){
   const note=document.createElement("p");note.dataset.prcCatalogStatus="";note.className="prc-simple-status";note.setAttribute("role","status");note.textContent="曲一覧を取得できませんでした。分析画面から選択してください。";context?.after(note);
  }

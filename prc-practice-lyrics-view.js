@@ -2,7 +2,7 @@ import {activeLyricIndex,intervalFromLyricRows} from "./prc-practice-core.js";
 
 // Reusable lyrics view. The owner/rights/alignment policy remains with the
 // caller. No fetch, storage, HTML injection, or player commands here.
-export function mountPracticeLyrics({host,rows=null,plain=null,duration,offsetMs=0,allowed,onSection,onSeekPhrase=null}={}){
+export function mountPracticeLyrics({host,rows=null,plain=null,duration,offsetMs=0,allowed,onSection,onSeekPhrase=null,controlsHost=null}={}){
  if(!host?.ownerDocument||typeof allowed!=="function"||typeof onSection!=="function"||
     !Number.isFinite(duration)||duration<=0||!Number.isSafeInteger(offsetMs))throw Error("INVALID_LYRIC_VIEW");
  const valid=()=>{try{return allowed()===true;}catch{return false;}};
@@ -13,17 +13,18 @@ export function mountPracticeLyrics({host,rows=null,plain=null,duration,offsetMs
  const doc=host.ownerDocument,section=doc.createElement("section");
  section.className="prc-lyrics";section.setAttribute("aria-label","歌詞");
  const heading=doc.createElement("h3");heading.textContent="歌詞";section.append(heading);
- let disposed=false,current=-1,anchor=null,follow=true,list=null,followButton=null;
+ let disposed=false,current=-1,anchor=null,follow=true,list=null,followButton=null,externalControls=null;
  const buttons=new Map();
  const controller=new AbortController();
  const status=doc.createElement("p");
- status.setAttribute("role","status");
+ status.setAttribute("role","status");status.hidden=true;
  function resetSelection(){
   anchor=null;
   for(const b of buttons.values())b.setAttribute("aria-pressed","false");
  }
  function select(index){
   if(disposed||!valid()){destroy();return;}
+  status.hidden=false;
   if(anchor===null){
    resetSelection();anchor=index;setFollow(false);buttons.get(index)?.setAttribute("aria-pressed","true");
    status.textContent="終了位置の歌詞を選択してください。";return;
@@ -60,7 +61,9 @@ export function mountPracticeLyrics({host,rows=null,plain=null,duration,offsetMs
   previous.addEventListener("click",dismissGuide,{signal:controller.signal});next.addEventListener("click",dismissGuide,{signal:controller.signal});list.addEventListener("touchend",e=>{if(e.changedTouches.length&&typeof onSeekPhrase==="function")dismissGuide();},{signal:controller.signal});
   previous.addEventListener("click",()=>move(-1),{signal:controller.signal});next.addEventListener("click",()=>move(1),{signal:controller.signal});
   let touchY=null;list.addEventListener("touchstart",e=>{touchY=e.touches.length===1?e.touches[0].clientY:null;},{passive:true,signal:controller.signal});list.addEventListener("touchend",e=>{if(touchY===null)return;const dy=e.changedTouches[0]?.clientY-touchY;touchY=null;if(follow&&Math.abs(dy)>=40)move(dy<0?1:-1);},{passive:true,signal:controller.signal});
-  section.append(guide,previous,list,next,status,followButton);
+  const details=doc.createElement("details"),summary=doc.createElement("summary");details.className="prc-v15-lyrics-follow-settings";summary.textContent="歌詞の表示操作";details.append(summary,followButton);
+  previous.hidden=next.hidden=typeof onSeekPhrase!=="function";section.append(guide,previous,list,next,status);
+  if(controlsHost){externalControls=doc.createElement("div");externalControls.className="prc-v15-display-controls";externalControls.append(followButton);controlsHost.append(externalControls);}else section.append(details);
  }else{
   const p=doc.createElement("p");p.style.whiteSpace="pre-wrap";
   p.textContent=plain||"歌詞がありません。";section.append(p);
@@ -68,7 +71,7 @@ export function mountPracticeLyrics({host,rows=null,plain=null,duration,offsetMs
  host.append(section);
  function destroy(){
   if(disposed)return;
-  disposed=true;controller.abort();buttons.clear();section.remove();
+  disposed=true;controller.abort();buttons.clear();externalControls?.remove();section.remove();
  }
  function setPosition(videoTime){
   if(disposed||!valid()){destroy();return;}
@@ -96,5 +99,5 @@ export function mountPracticeLyrics({host,rows=null,plain=null,duration,offsetMs
   scrollCurrent();
  }
  scrollCurrent();
- return Object.freeze({setPosition,setFollow,clearSelection(){resetSelection();if(rows)status.textContent="開始位置と終了位置の歌詞を選択できます。";},destroy});
+ return Object.freeze({setPosition,setFollow,clearSelection(){resetSelection();status.hidden=true;if(rows)status.textContent="開始位置と終了位置の歌詞を選択できます。";},destroy});
 }
