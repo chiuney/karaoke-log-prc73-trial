@@ -1,5 +1,6 @@
+import {diag,mountDiagnostics} from "./prc-diagnostic.js?v=diag2";
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm';
-import {connectPracticeVideo,installPracticeVideoStyles} from './practice-video-integration.js?v=prc-owner-lyrics2';
+import {connectPracticeVideo,installPracticeVideoStyles} from './practice-video-integration.js?v=prc-diag2';
 import {getPracticeVideoEndpoint} from './prc-video-client.js';
 const isolated=location.pathname.endsWith('/practice-isolated.html');
 const publishableKey=isolated?'sb_publishable_6RS2uJrk9yi5CL-dT1Ddgw_TxKoONtt':'sb_publishable_3TXJr2jilfQ_5-Sj-p3TDQ_zHUXozSu';
@@ -8,6 +9,7 @@ let videoController,catalog=null,catalogController=null;
 const host=document.getElementById('prc-preview'),gate=document.getElementById('practice-access-status'),header=document.getElementById('practice-header'),opener=document.getElementById('preview-open');
 const fallbackBack=document.querySelector('body > a.prc-back');
 let revision=0;
+mountDiagnostics();
 const RECORD=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validName=value=>typeof value==="string"&&value.trim()&&value.length<=300&&!/[\x00-\x1f\x7f]/.test(value);
 function visibleOptions(records,preferredId){
@@ -109,26 +111,28 @@ async function check(){
  const id=++revision;deny();
  try{
   const {data,error}=await client.auth.getSession();
-  if(error||!data.session||document.hidden)return;
+  if(error||!data.session||document.hidden){diag('access',{result:error?'error':!data.session?'missing':'denied'});return;}
   const {data:features,error:rpcError}=await client.rpc('get_my_features');
-  if(id!==revision||document.hidden||rpcError||!Array.isArray(features)||!features.includes('singing_practice'))return;
+  if(id!==revision||document.hidden||rpcError||!Array.isArray(features)||!features.includes('singing_practice')){diag('access',{result:rpcError?'error':'denied'});return;}
+  diag('access',{result:'allowed'});
   gate.textContent="曲一覧を読み込み中…";
   const params=new URLSearchParams(location.hash.slice(1));
   const recordId=params.get('recordId');
   const projectOrigin=new URL(client.supabaseUrl).origin;
   let options=[],catalogFailed=false;
   if(!isolated||recordId){
-   try{options=await ownSongOptions(data.session,recordId,id);}catch{catalogFailed=true;}
+   try{options=await ownSongOptions(data.session,recordId,id);diag('catalog',{result:'allowed',count:options.length});}catch{catalogFailed=true;diag('catalog',{result:'error'});}
    if(id!==revision||document.hidden)return;
   }
   gate.hidden=true;host.hidden=false;header.hidden=false;if(fallbackBack)fallbackBack.hidden=true;
   let ownerV2=false;
   if(!isolated&&recordId&&getPracticeVideoEndpoint(projectOrigin)){
-   try{const {data:enabled,error:gateError}=await client.rpc('prc_practice_v2_enabled');ownerV2=!gateError&&enabled===true;}catch{}
+   try{const {data:enabled,error:gateError}=await client.rpc('prc_practice_v2_enabled');ownerV2=!gateError&&enabled===true;diag('owner',{result:gateError?'error':ownerV2?'allowed':'denied'});}catch{diag('owner',{result:'error'});}
    if(id!==revision||document.hidden)return;
   }
   if(recordId&&getPracticeVideoEndpoint(projectOrigin)){
    const selected=options.find(item=>item.recordId===recordId);
+   diag('selection',{matched:!!selected,owner:ownerV2,lyrics:!isolated&&ownerV2&&!!selected});
    showSimpleHeader(options,catalogFailed);
    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(recordId)){empty('分析画面から曲を選択してください。');return;}
    videoController=new AbortController();
